@@ -1,7 +1,7 @@
 import argparse, asyncio, errno, io, os, stat, traceback
 
 import pyfuse3 # install with "pip install pyfuse3"; on Ubuntu use "sudo apt install python3-pyfuse3"
-import pyfuse3_asyncio
+import pyfuse3.asyncio
 
 from .imagebackup import ImageBackup, ImageBackupException
 from .blockio import BlockIO
@@ -198,17 +198,15 @@ def runFuse(image: ImageBackup, mountpoint: str, debug: bool = False) -> None:
         if debug:
             fuse_options.add('debug')
 
-        pyfuse3_asyncio.enable()
+        pyfuse3.asyncio.enable()
         pyfuse3.init(fs, mountpoint, fuse_options)
 
-        loop = asyncio.get_event_loop()
         try:
-            loop.run_until_complete(pyfuse3.main())
-        except Exception:
-            pass
-
-        loop.close()
-        pyfuse3.close(unmount=True)
+            asyncio.run(pyfuse3.main())
+        except Exception as e:
+            print("pyfuse3 main error: {e}".format(e))
+        finally:
+            pyfuse3.close(unmount=True)
 
 def assertRegularFile(file: io.BufferedIOBase, filename: str) -> None:
     """
